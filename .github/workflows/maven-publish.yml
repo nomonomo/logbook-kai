@@ -42,7 +42,7 @@ jobs:
     - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: '25.0.5+8'
+        java-version: '25'
         distribution: 'temurin'
         server-id: github # Value of the distributionManagement/repository/id field of the pom.xml
         cache: 'maven'
@@ -85,7 +85,7 @@ jobs:
     - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: '25.0.5+8'
+        java-version: '25'
         distribution: 'temurin'
         server-id: github # Value of the distributionManagement/repository/id field of the pom.xml
         cache: 'maven'
@@ -125,7 +125,7 @@ jobs:
     - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: '25.0.5+8'
+        java-version: '25'
         distribution: 'temurin'
         server-id: github # Value of the distributionManagement/repository/id field of the pom.xml
         cache: 'maven'
@@ -136,18 +136,3 @@ jobs:
       run: ./mvnw --batch-mode deploy -pl logbook -am -DskipTests --show-version --file pom.xml
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-#  release:
-#    if: ( github.event_name == 'push' && github.ref_name == 'master' )
-#    - name: Release
-#      uses:  
-#          
-#    - name: Release
-#      uses: softprops/action-gh-release@v1
-#      with:
-#        draft: true
-#        prerelease: false
-#        files: target/logbook-kai_${{ env.RELEASE_VERSION }}.zip
-#        name: v${{ env.RELEASE_VERSION }}
-#        tag_name: v${{ env.RELEASE_VERSION }}
-#        token: ${{ secrets.GITHUB_TOKEN }}
-#        generate_release_notes: true
