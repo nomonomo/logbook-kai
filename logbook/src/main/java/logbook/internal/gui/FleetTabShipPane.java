@@ -95,8 +95,7 @@ public class FleetTabShipPane extends HBox {
         PopOver<Ship> popover = new PopOver<>((node, ship) -> {
             Ship current = ShipCollection.get().getShipMap().get(shipId);
             Ship shown = current != null ? current : ship;
-            String title = Ships.shipMst(shown).map(ShipMst::getName).orElse(name);
-            return new PopOverPane(title, new FleetTabShipPopup(shown));
+            return new PopOverPane(FleetTabShipPopup.header(shown), new FleetTabShipPopup(shown));
         });
         popover.install(this, this.ship);
     }
