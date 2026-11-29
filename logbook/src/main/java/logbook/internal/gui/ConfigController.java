@@ -1,5 +1,6 @@
 package logbook.internal.gui;
 
+import java.awt.Desktop;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.file.DirectoryStream;
@@ -7,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,8 +30,10 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TabPane;
@@ -39,9 +43,11 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.paint.Color;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.media.AudioClip;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextFlow;
 import javafx.stage.DirectoryChooser;
@@ -53,7 +59,10 @@ import javafx.util.StringConverter;
 import logbook.bean.AppBouyomiConfig;
 import logbook.bean.AppBouyomiConfig.AppBouyomiText;
 import logbook.bean.AppConfig;
+import logbook.bean.DiscordConfig;
+import logbook.bean.AppConfig.NotifyKind;
 import logbook.bean.WindowLocation;
+import logbook.internal.BouyomiChan;
 import logbook.internal.BouyomiChanUtils;
 import logbook.internal.BouyomiChanUtils.BouyomiDefaultSettings;
 import logbook.internal.BouyomiChanUtils.BouyomiSetting;
@@ -64,21 +73,26 @@ import logbook.internal.ShipImageCacheStrategy;
 import logbook.internal.ThreadManager;
 import logbook.internal.gamedata.CheckGameDataUpdate;
 import logbook.internal.capture.ApiCaptureGate;
+import logbook.internal.notify.discord.DiscordFormatter;
+import logbook.internal.notify.discord.DiscordWebhookClient;
 import logbook.internal.ToStringConverter;
 import logbook.internal.Tuple;
 import logbook.internal.Tuple.Pair;
 import logbook.internal.proxy.ProxyHolder;
 import logbook.internal.ssl.CertificateService;
 import logbook.internal.ssl.SslCertificateUtil;
+import logbook.notify.NotificationListener;
 import logbook.plugin.PluginContainer;
 import logbook.plugin.PluginServices;
 import logbook.proxy.ConfigReloadResult;
 import logbook.proxy.ProxyServerSpi;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 設定コントローラー
  *
  */
+@Slf4j
 public class ConfigController extends WindowController {
 
     /** タブペイン */
@@ -115,37 +129,124 @@ public class ConfigController extends WindowController {
     @FXML
     private RadioButton fontSizeLarge2;
 
-    /** 遠征・入渠完了時に通知をする */
+    /** 遠征完了のトースト */
     @FXML
-    private CheckBox useNotification;
+    private CheckBox missionToast;
 
-    /** 疲労回復予想時刻にトースト通知をする */
+    /** 遠征完了のサウンド */
     @FXML
-    private CheckBox useCondRecoverToast;
+    private CheckBox missionSound;
 
-    /** 出撃時に大破艦がいる場合に通知をする */
+    /** 入渠完了のトースト */
     @FXML
-    private CheckBox alertBadlyStart;
+    private CheckBox ndockToast;
 
-    /** 進撃時に大破艦がいる場合に通知をする */
+    /** 入渠完了のサウンド */
     @FXML
-    private CheckBox alertBadlyNext;
+    private CheckBox ndockSound;
+
+    /** 遠征条件を満たしていないときのトースト */
+    @FXML
+    private CheckBox missionConditionToast;
+
+    /** 遠征条件を満たしていないときのサウンド */
+    @FXML
+    private CheckBox missionConditionSound;
+
+    /** 母港給糧のトースト */
+    @FXML
+    private CheckBox portSupplyToast;
+
+    /** 母港給糧のサウンド */
+    @FXML
+    private CheckBox portSupplySound;
+
+    /** 疲労回復のトースト */
+    @FXML
+    private CheckBox condToast;
+
+    /** 疲労回復のサウンド。初期値はオフ */
+    @FXML
+    private CheckBox condSound;
+
+    /** ギミック達成のトースト */
+    @FXML
+    private CheckBox gimmickToast;
+
+    /** ギミック達成のサウンド */
+    @FXML
+    private CheckBox gimmickSound;
+
+    /** ラストダンスのトースト */
+    @FXML
+    private CheckBox lastDanceToast;
+
+    /** ラストダンスのサウンド */
+    @FXML
+    private CheckBox lastDanceSound;
+
+    /** 遠征完了のサウンドフォルダ */
+    @FXML
+    private Button missionSoundDirButton;
+
+    /** 入渠完了のサウンドフォルダ */
+    @FXML
+    private Button ndockSoundDirButton;
+
+    /** 遠征条件のサウンドフォルダ */
+    @FXML
+    private Button missionConditionSoundDirButton;
+
+    /** 母港給糧のサウンドフォルダ */
+    @FXML
+    private Button portSupplySoundDirButton;
+
+    /** 疲労回復のサウンドフォルダ */
+    @FXML
+    private Button condSoundDirButton;
+
+    /** 出撃時大破のサウンドフォルダ */
+    @FXML
+    private Button badlyStartSoundDirButton;
+
+    /** 進撃時大破のサウンドフォルダ */
+    @FXML
+    private Button badlyNextSoundDirButton;
+
+    /** ギミック達成のサウンドフォルダ */
+    @FXML
+    private Button gimmickSoundDirButton;
+
+    /** ラストダンスのサウンドフォルダ */
+    @FXML
+    private Button lastDanceSoundDirButton;
+
+    /** 出撃時に大破艦がいる場合のトースト。チェックは外せない */
+    @FXML
+    private CheckBox badlyStartToast;
+
+    /** 出撃時に大破艦がいる場合のサウンド。チェックは外せない */
+    @FXML
+    private CheckBox badlyStartSound;
+
+    /** 進撃時に大破艦がいる場合のトースト。チェックは外せない */
+    @FXML
+    private CheckBox badlyNextToast;
+
+    /** 進撃時に大破艦がいる場合のサウンド。チェックは外せない */
+    @FXML
+    private CheckBox badlyNextSound;
 
     /** 大破警告から第二艦隊旗艦を除外する */
     @FXML
     private CheckBox ignoreSecondFlagship;
 
-    /** 通知でサウンドを鳴らす */
-    @FXML
-    private CheckBox useSound;
-
     /** デフォルトサウンド */
     @FXML
     private TextField defaultNotifySound;
 
-    /** 通知でトーストを表示 */
-    @FXML
-    private CheckBox useToast;
+    /** デフォルトサウンドの試聴 */
+    private AudioClip defaultNotifyPreview;
 
     /** トーストの位置 */
     @FXML
@@ -167,9 +268,13 @@ public class ConfigController extends WindowController {
     @FXML
     private CheckBox showQuest;
     
-    /** 遠征完了時のリマインド */
+    /** 遠征完了のトーストを繰り返す */
     @FXML
-    private CheckBox useRemind;
+    private CheckBox useToastRemind;
+
+    /** 遠征完了のサウンドを繰り返す */
+    @FXML
+    private CheckBox useSoundRemind;
 
     /** 遠征完了時のリマインド(秒) */
     @FXML
@@ -307,6 +412,10 @@ public class ConfigController extends WindowController {
     /** 艦隊タブに旗艦の立ち絵を表示 */
     @FXML
     private CheckBox visiblePoseImageOnFleetTab;
+
+    /** 艦ポップアップに装備可能種類を表示 */
+    @FXML
+    private CheckBox showEquipTypeOnShipPopup;
 
     /** 通信エラーの抑止 */
     @FXML
@@ -461,6 +570,22 @@ public class ConfigController extends WindowController {
     @FXML
     private GridPane bouyomiTexts;
 
+    @FXML
+    private CheckBox discordEnable;
+
+    @FXML
+    private TextField discordWebhookUrl;
+
+    @FXML
+    private Button discordTestButton;
+
+    @FXML
+    private GridPane discordNotifies;
+
+    private final EnumMap<DiscordConfig.Kind, CheckBox> discordNotifyBoxes = new EnumMap<>(DiscordConfig.Kind.class);
+
+    private final EnumMap<DiscordConfig.Kind, ColorPicker> discordColorPickers = new EnumMap<>(DiscordConfig.Kind.class);
+
     private ObservableList<DetailPlugin> plugins = FXCollections.observableArrayList();
 
     private EnumMap<BouyomiChanUtils.Type, Supplier<Boolean>> enableBouyomiTextMap = new EnumMap<>(
@@ -480,6 +605,7 @@ public class ConfigController extends WindowController {
      *                 - 4: キャプチャ
      *                 - 5: プラグイン
      *                 - 6: 棒読みちゃん連携
+     *                 - 7: Discord
      */
     public void selectTab(int tabIndex) {
         if (this.tabPane != null) {
@@ -531,21 +657,22 @@ public class ConfigController extends WindowController {
         this.initializeFontFamily(conf);
         this.fontSizeLarge1.setSelected("large1".equals(conf.getFontSize()));
         this.fontSizeLarge2.setSelected("large2".equals(conf.getFontSize()));
-        this.useNotification.setSelected(conf.isUseNotification());
-        this.useCondRecoverToast.setSelected(conf.isUseCondRecoverToast());
-        this.alertBadlyStart.setSelected(conf.isAlertBadlyStart());
-        this.alertBadlyNext.setSelected(conf.isAlertBadlyNext());
+        this.loadNotifyChannels(conf);
         this.ignoreSecondFlagship.setSelected(conf.isIgnoreSecondFlagship());
-        this.useSound.setSelected(conf.isUseSound());
         this.defaultNotifySound.setText(conf.getDefaultNotifySound());
-        this.useToast.setSelected(conf.isUseToast());
         this.toastLocation.setValue(this.toastLocation.getItems().stream().filter(value -> value.getValue().equals(conf.getToastLocation())).findAny().orElse(this.toastLocation.getItems().get(3)));
         this.showAchievement.setSelected(conf.isShowAchievement());
         this.showMission.setSelected(conf.isShowMission());
         this.showNdock.setSelected(conf.isShowNdock());
         this.showQuest.setSelected(conf.isShowQuest());
-        this.useRemind.setSelected(conf.isUseRemind());
+        this.useToastRemind.setSelected(Boolean.TRUE.equals(conf.getUseToastRemind()));
+        this.useSoundRemind.setSelected(Boolean.TRUE.equals(conf.getUseSoundRemind()));
         this.remind.setText(Integer.toString(conf.getRemind()));
+        var toastRemindActive = this.missionToast.selectedProperty().and(this.useToastRemind.selectedProperty());
+        var soundRemindActive = this.missionSound.selectedProperty().and(this.useSoundRemind.selectedProperty());
+        this.useToastRemind.disableProperty().bind(this.missionToast.selectedProperty().not());
+        this.useSoundRemind.disableProperty().bind(this.missionSound.selectedProperty().not());
+        this.remind.disableProperty().bind(toastRemindActive.or(soundRemindActive).not());
         this.soundLevel.setText(Integer.toString(conf.getSoundLevel()));
         this.materialLogInterval.setText(Integer.toString(conf.getMaterialLogInterval()));
         this.applyBattle.setSelected(conf.isApplyBattle());
@@ -594,6 +721,7 @@ public class ConfigController extends WindowController {
         this.hideShipImageFromShipTablePane.setSelected(conf.isHideShipImageFromShipTablePane());
         this.hideItemImageFromShipTablePane.setSelected(conf.isHideItemImageFromShipTablePane());
         this.visiblePoseImageOnFleetTab.setSelected(conf.isVisiblePoseImageOnFleetTab());
+        this.showEquipTypeOnShipPopup.setSelected(conf.isShowEquipTypeOnShipPopup());
         this.connectionClose.setSelected(conf.isConnectionClose());
         this.listenPort.setText(Integer.toString(conf.getListenPort()));
         if (Boolean.TRUE.equals(conf.getProxySslUseRootCertificate())) {
@@ -642,6 +770,7 @@ public class ConfigController extends WindowController {
                 (ob, o, n) -> Tools.Controls.showNotify(null, "確認", "この位置に表示されます。", Duration.seconds(5), Pos.valueOf(n.getValue())));
 
         this.bouyomiChanInit();
+        this.discordInit();
 
         // 設定画面を開いたタイミングでゲームデータ更新を確認
         CheckGameDataUpdate.getInstance().runAsyncIfEnabled();
@@ -701,21 +830,17 @@ public class ConfigController extends WindowController {
             fontSize = "large2";
         conf.setFontSize(fontSize);
 
-        conf.setUseNotification(this.useNotification.isSelected());
-        conf.setUseCondRecoverToast(this.useCondRecoverToast.isSelected());
-        conf.setAlertBadlyStart(this.alertBadlyStart.isSelected());
-        conf.setAlertBadlyNext(this.alertBadlyNext.isSelected());
+        this.saveNotifyChannels(conf);
         conf.setIgnoreSecondFlagship(this.ignoreSecondFlagship.isSelected());
-        conf.setUseSound(this.useSound.isSelected());
         conf.setDefaultNotifySound(this.defaultNotifySound.getText());
-        conf.setUseToast(this.useToast.isSelected());
         conf.setToastLocation(this.toastLocation.getValue().getValue());
         conf.setShowAchievement(this.showAchievement.isSelected());
         conf.setShowMission(this.showMission.isSelected());
         conf.setShowNdock(this.showNdock.isSelected());
         conf.setShowQuest(this.showQuest.isSelected());
-        conf.setUseRemind(this.useRemind.isSelected());
-        conf.setRemind(Math.max(this.toInt(this.remind.getText()), 10));
+        conf.setUseToastRemind(this.useToastRemind.isSelected());
+        conf.setUseSoundRemind(this.useSoundRemind.isSelected());
+        conf.setRemind(this.remindSeconds(this.remind.getText()));
         conf.setSoundLevel(this.toInt(this.soundLevel.getText()));
         conf.setMaterialLogInterval(this.toInt(this.materialLogInterval.getText()));
         conf.setOnTop(this.onTop.isSelected());
@@ -757,6 +882,7 @@ public class ConfigController extends WindowController {
         conf.setHideShipImageFromShipTablePane(this.hideShipImageFromShipTablePane.isSelected());
         conf.setHideItemImageFromShipTablePane(this.hideItemImageFromShipTablePane.isSelected());
         conf.setVisiblePoseImageOnFleetTab(this.visiblePoseImageOnFleetTab.isSelected());
+        conf.setShowEquipTypeOnShipPopup(this.showEquipTypeOnShipPopup.isSelected());
         
         conf.setConnectionClose(this.connectionClose.isSelected());
         conf.setListenPort(this.toInt(this.listenPort.getText()));
@@ -784,6 +910,7 @@ public class ConfigController extends WindowController {
         conf.setUsePlugin(this.usePlugin.isSelected());
 
         this.bouyomiChanStore();
+        this.discordStore();
 
         Main.refreshMainWindowTitle();
         InternalFXMLLoader.applyToOpenWindows();
@@ -905,6 +1032,89 @@ public class ConfigController extends WindowController {
                 .filter(File::exists)
                 .map(File::getAbsolutePath)
                 .ifPresent(this.defaultNotifySound::setText);
+    }
+
+    /**
+     * 起動フォルダの sounds を開く。無ければ種別ごとのフォルダごと作る。
+     *
+     * @param event ActionEvent
+     */
+    @FXML
+    void openSoundDirectory(ActionEvent event) {
+        try {
+            Path root = Paths.get("./sounds");
+            Files.createDirectories(root);
+            AppConfig conf = AppConfig.get();
+            for (NotifyKind kind : NotifyKind.values()) {
+                Files.createDirectories(Paths.get(conf.soundDir(kind)));
+            }
+            Desktop.getDesktop().open(root.toFile());
+        } catch (Exception e) {
+            log.warn("サウンドフォルダを開けませんでした", e);
+        }
+    }
+
+    /**
+     * 押したボタンの通知種別フォルダを開く。無ければ作る。
+     *
+     * @param event ActionEvent
+     */
+    @FXML
+    void openNotifySoundDirectory(ActionEvent event) {
+        if (!(event.getSource() instanceof Button button) || !(button.getUserData() instanceof String dir)) {
+            return;
+        }
+        this.openDirectory(Paths.get(dir));
+    }
+
+    /**
+     * ボタンに、開くパスを持たせる。表示は「開く」のままにする。
+     *
+     * @param button フォルダボタン
+     * @param kind 通知の種別
+     * @param conf 設定
+     */
+    private void prepareSoundDirButton(Button button, NotifyKind kind, AppConfig conf) {
+        button.setUserData(conf.soundDir(kind));
+    }
+
+    private void openDirectory(Path dir) {
+        try {
+            Files.createDirectories(dir);
+            Desktop.getDesktop().open(dir.toFile());
+        } catch (Exception e) {
+            log.warn("サウンドフォルダを開けませんでした", e);
+        }
+    }
+
+    /**
+     * 指定中のデフォルトサウンドを、音量欄の値で再生する。
+     *
+     * @param event ActionEvent
+     */
+    @FXML
+    void playDefaultNotifySound(ActionEvent event) {
+        String current = this.defaultNotifySound.getText();
+        if (current == null || current.isEmpty()) {
+            return;
+        }
+        try {
+            Path path = Paths.get(current);
+            if (!Files.isRegularFile(path)) {
+                return;
+            }
+            if (this.defaultNotifyPreview != null) {
+                this.defaultNotifyPreview.stop();
+            }
+            AudioClip clip = new AudioClip(path.toUri().toString());
+            String volumeText = this.soundLevel.getText();
+            int level = Math.min(this.toInt(volumeText == null ? "" : volumeText), 100);
+            clip.setVolume(level / 100D);
+            clip.play();
+            this.defaultNotifyPreview = clip;
+        } catch (Exception e) {
+            log.warn("サウンドの再生に失敗しました", e);
+        }
     }
 
     @FXML
@@ -1337,9 +1547,14 @@ public class ConfigController extends WindowController {
                 text.setText(bouyomiConfig.getText());
             }
 
+            Button preview = new Button("読む");
+            preview.setMnemonicParsing(false);
+            preview.setOnAction(ev -> this.previewBouyomi(text.getText()));
+
             this.bouyomiTexts.add(checkBox, 0, row);
             this.bouyomiTexts.add(text, 1, row);
             GridPane.setHgrow(text, Priority.ALWAYS);
+            this.bouyomiTexts.add(preview, 2, row);
             this.bouyomiTexts.add(params, 1, ++row);
             row++;
 
@@ -1367,6 +1582,248 @@ public class ConfigController extends WindowController {
             bouyomiText.setText(text);
 
             textMap.put(type.toString(), bouyomiText);
+        }
+    }
+
+    private void discordInit() {
+        DiscordConfig config = DiscordConfig.get();
+        this.discordEnable.setSelected(config.isEnable());
+        this.discordWebhookUrl.setText(config.getIncomingWebhookUrl() == null ? "" : config.getIncomingWebhookUrl());
+        this.discordNotifies.getChildren().clear();
+        this.discordNotifyBoxes.clear();
+        this.discordColorPickers.clear();
+        Label colorHeader = new Label("色");
+        this.discordNotifies.add(colorHeader, 1, 0);
+        int row = 1;
+        for (DiscordConfig.Kind kind : DiscordConfig.Kind.values()) {
+            CheckBox box = new CheckBox(kind.label());
+            box.setMnemonicParsing(false);
+            box.setSelected(config.notifies(kind));
+            ColorPicker picker = new ColorPicker(this.discordColor(config.color(kind)));
+            this.discordNotifies.add(box, 0, row);
+            this.discordNotifies.add(picker, 1, row);
+            this.discordNotifyBoxes.put(kind, box);
+            this.discordColorPickers.put(kind, picker);
+            row++;
+        }
+    }
+
+    private void discordStore() {
+        DiscordConfig config = DiscordConfig.get();
+        config.setEnable(this.discordEnable.isSelected());
+        config.setIncomingWebhookUrl(this.discordWebhookUrl.getText());
+        for (DiscordConfig.Kind kind : DiscordConfig.Kind.values()) {
+            config.setNotifies(kind, this.discordNotifyBoxes.get(kind).isSelected());
+            config.setColor(kind, this.discordRgb(this.discordColorPickers.get(kind).getValue(), kind.defaultColor()));
+        }
+    }
+
+    /**
+     * 画面上の色を各種別の既定色に戻します。チェックと URL は変えず、保存はしません。
+     *
+     * @param event ActionEvent
+     */
+    @FXML
+    void resetDiscordColors(ActionEvent event) {
+        for (DiscordConfig.Kind kind : DiscordConfig.Kind.values()) {
+            ColorPicker picker = this.discordColorPickers.get(kind);
+            if (picker != null) {
+                picker.setValue(this.discordColor(kind.defaultColor()));
+            }
+        }
+    }
+
+    /**
+     * 画面の URL へテスト通知を送ります。保存はしません。
+     *
+     * @param event ActionEvent
+     */
+    @FXML
+    void sendDiscordTest(ActionEvent event) {
+        String url = this.discordWebhookUrl.getText();
+        if (url == null || url.isBlank()) {
+            Tools.Controls.alert(AlertType.WARNING, "Discord", "Webhook URL を入力してください", this.getWindow());
+            return;
+        }
+        this.discordTestButton.setDisable(true);
+        DiscordWebhookClient.shared().send(new DiscordFormatter().formatTest(url.trim()),
+                response -> Platform.runLater(() -> {
+                    this.discordTestButton.setDisable(false);
+                    Tools.Controls.alert(AlertType.INFORMATION, "Discord", "テスト通知を送信しました", this.getWindow());
+                }),
+                error -> Platform.runLater(() -> {
+                    this.discordTestButton.setDisable(false);
+                    log.warn("Discord のテスト通知に失敗しました", error);
+                    Tools.Controls.alert(AlertType.ERROR, "Discord", "テスト通知の送信に失敗しました", this.getWindow());
+                }));
+    }
+
+    private Color discordColor(int rgb) {
+        return Color.rgb((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    }
+
+    private int discordRgb(Color color, int fallback) {
+        if (color == null) {
+            return fallback;
+        }
+        int red = (int) Math.round(color.getRed() * 255);
+        int green = (int) Math.round(color.getGreen() * 255);
+        int blue = (int) Math.round(color.getBlue() * 255);
+        return (red << 16) | (green << 8) | blue;
+    }
+
+    /**
+     * 画面に出ている文面を、画面のホストとポートへ送って読ませる。
+     * 連携の有効や文言ごとのチェックは見ない。
+     *
+     * @param text 文面
+     */
+    private void previewBouyomi(String text) {
+        String host = this.bouyomiHost.getText() == null ? "" : this.bouyomiHost.getText().trim();
+        int port = this.toInt(this.bouyomiPort.getText() == null ? "" : this.bouyomiPort.getText().trim());
+        if (host.isEmpty() || port < 1 || port > 65535) {
+            Tools.Controls.alert(AlertType.WARNING,
+                    "棒読みちゃんに接続できません",
+                    "ホストとポート番号を確認してください。",
+                    this.getWindow());
+            return;
+        }
+        String spoken = previewBouyomiText(text);
+        if (spoken.isEmpty()) {
+            return;
+        }
+        ThreadManager.getExecutorService().execute(() -> {
+            try {
+                BouyomiChan.create(host, port).speak(spoken);
+            } catch (Exception e) {
+                log.info("棒読みちゃんの試聴に失敗しました", e);
+                Platform.runLater(() -> Tools.Controls.alert(AlertType.ERROR,
+                        "棒読みちゃんに接続できません",
+                        "ホストとポート番号、棒読みちゃんが起動しているかを確認してください。",
+                        this.getWindow()));
+            }
+        });
+    }
+
+    /**
+     * 文面のタグを見本の語へ置き換える。
+     *
+     * @param text 文面
+     * @return 読み上げる文
+     */
+    private static String previewBouyomiText(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        return text.replace("${hiraganaNames}", "ふぶき、しらゆき")
+                .replace("${kanjiNames}", "吹雪、白雪")
+                .replace("${hiraganaName}", "ふぶき")
+                .replace("${kanjiName}", "吹雪")
+                .replace("${fleetName}", "第一艦隊")
+                .replace("${fleetNumber}", "1")
+                .replace("${missionName}", "練習航海")
+                .replace("${mapName}", "北方海域 ")
+                .replace("${gaugeAfter}", "200")
+                .replace("${bossMaxHp}", "300")
+                .trim();
+    }
+
+    /**
+     * トーストとサウンドの集合を画面へ反映する。大破は外せない。
+     *
+     * @param conf 設定
+     */
+    private void loadNotifyChannels(AppConfig conf) {
+        this.missionToast.setSelected(conf.notifiesByToast(NotifyKind.MISSION));
+        this.missionSound.setSelected(conf.notifiesBySound(NotifyKind.MISSION));
+        this.ndockToast.setSelected(conf.notifiesByToast(NotifyKind.NDOCK));
+        this.ndockSound.setSelected(conf.notifiesBySound(NotifyKind.NDOCK));
+        this.missionConditionToast.setSelected(conf.notifiesByToast(NotifyKind.MISSION_CONDITION));
+        this.missionConditionSound.setSelected(conf.notifiesBySound(NotifyKind.MISSION_CONDITION));
+        this.portSupplyToast.setSelected(conf.notifiesByToast(NotifyKind.PORT_SUPPLY));
+        this.portSupplySound.setSelected(conf.notifiesBySound(NotifyKind.PORT_SUPPLY));
+        this.condToast.setSelected(conf.notifiesByToast(NotifyKind.COND));
+        this.condSound.setSelected(conf.notifiesBySound(NotifyKind.COND));
+        this.gimmickToast.setSelected(conf.notifiesByToast(NotifyKind.GIMMICK));
+        this.gimmickSound.setSelected(conf.notifiesBySound(NotifyKind.GIMMICK));
+        this.lastDanceToast.setSelected(conf.notifiesByToast(NotifyKind.LAST_DANCE));
+        this.lastDanceSound.setSelected(conf.notifiesBySound(NotifyKind.LAST_DANCE));
+        this.prepareSoundDirButton(this.missionSoundDirButton, NotifyKind.MISSION, conf);
+        this.prepareSoundDirButton(this.ndockSoundDirButton, NotifyKind.NDOCK, conf);
+        this.prepareSoundDirButton(this.missionConditionSoundDirButton, NotifyKind.MISSION_CONDITION, conf);
+        this.prepareSoundDirButton(this.portSupplySoundDirButton, NotifyKind.PORT_SUPPLY, conf);
+        this.prepareSoundDirButton(this.condSoundDirButton, NotifyKind.COND, conf);
+        this.prepareSoundDirButton(this.badlyStartSoundDirButton, NotifyKind.BADLY_SORTIE, conf);
+        this.prepareSoundDirButton(this.badlyNextSoundDirButton, NotifyKind.BADLY_ADVANCE, conf);
+        this.prepareSoundDirButton(this.gimmickSoundDirButton, NotifyKind.GIMMICK, conf);
+        this.prepareSoundDirButton(this.lastDanceSoundDirButton, NotifyKind.LAST_DANCE, conf);
+        this.lockChecked(this.badlyStartToast);
+        this.lockChecked(this.badlyStartSound);
+        this.lockChecked(this.badlyNextToast);
+        this.lockChecked(this.badlyNextSound);
+    }
+
+    /**
+     * 画面のチェックをトーストとサウンドの集合へ保存する。大破は常に含める。
+     *
+     * @param conf 設定
+     */
+    private void saveNotifyChannels(AppConfig conf) {
+        EnumSet<NotifyKind> toast = EnumSet.noneOf(NotifyKind.class);
+        EnumSet<NotifyKind> sound = EnumSet.noneOf(NotifyKind.class);
+        this.addKind(toast, NotifyKind.MISSION, this.missionToast);
+        this.addKind(sound, NotifyKind.MISSION, this.missionSound);
+        this.addKind(toast, NotifyKind.NDOCK, this.ndockToast);
+        this.addKind(sound, NotifyKind.NDOCK, this.ndockSound);
+        this.addKind(toast, NotifyKind.MISSION_CONDITION, this.missionConditionToast);
+        this.addKind(sound, NotifyKind.MISSION_CONDITION, this.missionConditionSound);
+        this.addKind(toast, NotifyKind.PORT_SUPPLY, this.portSupplyToast);
+        this.addKind(sound, NotifyKind.PORT_SUPPLY, this.portSupplySound);
+        this.addKind(toast, NotifyKind.COND, this.condToast);
+        this.addKind(sound, NotifyKind.COND, this.condSound);
+        this.addKind(toast, NotifyKind.GIMMICK, this.gimmickToast);
+        this.addKind(sound, NotifyKind.GIMMICK, this.gimmickSound);
+        this.addKind(toast, NotifyKind.LAST_DANCE, this.lastDanceToast);
+        this.addKind(sound, NotifyKind.LAST_DANCE, this.lastDanceSound);
+        toast.add(NotifyKind.BADLY_SORTIE);
+        toast.add(NotifyKind.BADLY_ADVANCE);
+        sound.add(NotifyKind.BADLY_SORTIE);
+        sound.add(NotifyKind.BADLY_ADVANCE);
+        conf.setToastNotify(toast);
+        conf.setSoundNotify(sound);
+    }
+
+    private void addKind(EnumSet<NotifyKind> target, NotifyKind kind, CheckBox box) {
+        if (box.isSelected()) {
+            target.add(kind);
+        }
+    }
+
+    /**
+     * オンのまま無効にし、灰色で動かせない表示にする。
+     *
+     * @param box 固定するチェック
+     */
+    private void lockChecked(CheckBox box) {
+        box.setSelected(true);
+        box.setDisable(true);
+    }
+
+    /**
+     * 遠征リマインド秒を {@value NotificationListener#MISSION_REMIND_MIN_SECONDS} 以上
+     * {@value NotificationListener#MISSION_REMIND_MAX_SECONDS} 以下に収める。
+     * 空欄や数字以外、桁が大きすぎるときは下限にする。
+     *
+     * @param text 入力
+     * @return 保存する秒数
+     */
+    private int remindSeconds(String text) {
+        try {
+            int seconds = this.toInt(text);
+            return Math.min(NotificationListener.MISSION_REMIND_MAX_SECONDS,
+                    Math.max(seconds, NotificationListener.MISSION_REMIND_MIN_SECONDS));
+        } catch (NumberFormatException e) {
+            return NotificationListener.MISSION_REMIND_MIN_SECONDS;
         }
     }
 

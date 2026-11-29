@@ -21,8 +21,10 @@ public class BouyomiChanUtils {
         MissionStartAlert,
         MissionComplete,
         NdockComplete,
+        PortSupplyComplete,
         AchievementGimmick1,
-        AchievementGimmick2;
+        AchievementGimmick2,
+        LastDance;
     }
 
     @SafeVarargs
