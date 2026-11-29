@@ -141,7 +141,10 @@ public class BattleDetailPhase extends TitledPane {
                 child.getChildren().add(text);
                 child.getChildren().add(this.detailNode(details));
             }
-            return new PopOverPane(Ships.toName(chara), child);
+            if (!chara.isShip()) {
+                return new PopOverPane(Ships.toName(chara), child);
+            }
+            return new PopOverPane(FleetTabShipPopup.header(chara.asShip()), child);
         });
 
         if (this.isFriendlyBattle) {

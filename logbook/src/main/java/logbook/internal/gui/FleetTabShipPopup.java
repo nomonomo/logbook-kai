@@ -139,6 +139,72 @@ public class FleetTabShipPopup extends VBox {
     }
 
     /**
+     * 自艦の題名。「艦名(Lv185 次Lvまで:残り 改装Lv55)」。
+     * 最大レベルは次Lvまでを出さない。次改装が無いときは改装Lvを出さない。
+     * 括弧の中が空のときは艦名だけ。
+     *
+     * @param ship 艦娘
+     * @return 題名
+     */
+    public static String header(Ship ship) {
+        String name = Ships.shipMst(ship).map(ShipMst::getName).orElse("");
+        StringBuilder inside = new StringBuilder();
+        if (ship.getLv() != null) {
+            inside.append("Lv").append(ship.getLv());
+        }
+        Long remain = nextLevelExp(ship);
+        if (remain != null) {
+            if (inside.length() > 0) {
+                inside.append(' ');
+            }
+            inside.append("次Lvまで:").append(remain);
+        }
+        String remodel = remodelText(ship);
+        if (remodel != null) {
+            if (inside.length() > 0) {
+                inside.append(' ');
+            }
+            inside.append(remodel);
+        }
+        if (inside.length() == 0) {
+            return name;
+        }
+        return name + "(" + inside + ")";
+    }
+
+    /**
+     * 次のレベルまでの残り経験値。最大レベルや経験値が足りないときは null。
+     *
+     * @param ship 艦娘
+     * @return 残り経験値
+     */
+    private static Long nextLevelExp(Ship ship) {
+        List<Integer> exp = ship.getExp();
+        if (exp == null || exp.size() < 2 || exp.get(1) == null || exp.get(1) <= 0) {
+            return null;
+        }
+        return exp.get(1).longValue();
+    }
+
+    /**
+     * 次の改装があるときの「改装Lv」。最終形態は null。
+     *
+     * @param ship 艦娘
+     * @return 表示文
+     */
+    private static String remodelText(Ship ship) {
+        return Ships.shipMst(ship)
+                .filter(mst -> {
+                    Integer afterShipId = mst.getAftershipid();
+                    Integer afterLv = mst.getAfterlv();
+                    return afterShipId != null && afterShipId > 0
+                            && afterLv != null && afterLv > 0;
+                })
+                .map(mst -> "改装Lv" + mst.getAfterlv())
+                .orElse(null);
+    }
+
+    /**
      * 装備できる種類を大分類ごとに足す。空の分類は出さない。
      *
      * @param mst 艦娘マスタ
