@@ -8,6 +8,7 @@
 | [logback/logback.xml](logback/logback.xml) | アクセスログ・コンテンツリスナー・API スキーマ検知用 logback 設定サンプル |
 | [api-capture-rules.properties](api-capture-rules.properties) | API キャプチャ対象（`mvn -Pdev` で同梱。配布は空） |
 | [image-listener.properties](image-listener.properties) | ImageListener の img category（`mvn -Pdev` で同梱） |
+| [jsonl-replay.md](jsonl-replay.md) | 編集した平文 JSONL をリスナーへ渡す（`mvn -Pdev` で `logbook-replay.jar`） |
 
 ---
 
@@ -378,6 +379,8 @@ Select-String "api_port/port" logs/access-json.log
 # セグメントを展開して requestId で検索
 zstd -d captures/segments/2026-07-11.jsonl.zst -c | Select-String "req-uuid-here"
 ```
+
+編集した平文 JSONL をリスナーへ渡す手順は [jsonl-replay.md](jsonl-replay.md) です。
 
 ---
 

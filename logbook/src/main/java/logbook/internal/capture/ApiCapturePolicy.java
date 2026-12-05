@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@link #register(ApiCaptureTargetRule)} でプロセス内にルールを追加できる。
  * </p>
  */
-public final class ApiCapturePolicy {
+final class ApiCapturePolicy {
 
     private static final List<ApiCaptureTargetRule> RULES = new CopyOnWriteArrayList<>();
     private static final AtomicBoolean LOADED = new AtomicBoolean(false);
