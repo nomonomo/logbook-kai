@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.compression.zstandard.ZstandardCompression;
 
+import logbook.capture.ApiCaptureEnvelope;
 import logbook.internal.JsonMappers;
 import tools.jackson.core.StreamWriteFeature;
 import tools.jackson.databind.ObjectWriter;
@@ -92,7 +93,7 @@ final class ApiCaptureSegmentStore {
         Objects.requireNonNull(record);
         Files.createDirectories(captureDir.resolve("segments"));
         boolean opened = openIfNeeded(captureDir);
-        ApiCaptureEnvelope envelope = ApiCaptureEnvelope.from(record, Instant.now());
+        ApiCaptureEnvelope envelope = ApiCaptureEnvelopes.from(record, Instant.now());
         JSON_WRITER.writeValue(this.compressedOutput, envelope);
         this.compressedOutput.write('\n');
         this.partRecords++;

@@ -39,7 +39,12 @@ module logbook {
     requires transitive org.eclipse.jetty.server;
     requires transitive org.eclipse.jetty.util;
 
+    // パッケージの公開（暫定）。exports した public 型だけがプラグインから使える。
+    // 新規の契約は役割ごとの export パッケージに置き、実装の logbook.internal.* は export しない。
+    // public はモジュール内の入口、package-private はパッケージ内の実装。opens は反射用であり公開契約ではない。
+    // 既存の exports は、プラグインが既に使っているため動かさない。
     exports logbook;
+    exports logbook.capture;
     exports logbook.api;
     exports logbook.bean;
     exports logbook.internal;

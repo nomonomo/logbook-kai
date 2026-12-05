@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 
+import logbook.capture.ApiCaptureEncoding;
 import logbook.proxy.RequestMetaData;
 import logbook.proxy.ResponseMetaData;
 
@@ -21,8 +22,8 @@ import logbook.proxy.ResponseMetaData;
  */
 final class ApiCaptureBodies {
 
-    static final String ENCODING_UTF8 = "utf8";
-    static final String ENCODING_BASE64 = "base64";
+    static final String ENCODING_UTF8 = ApiCaptureEncoding.UTF8;
+    static final String ENCODING_BASE64 = ApiCaptureEncoding.BASE64;
 
     /**
      * エンベロープへ載せるボディ。{@code content} は encoding に応じた文字列。

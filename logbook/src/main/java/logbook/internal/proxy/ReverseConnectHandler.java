@@ -41,7 +41,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
 import javax.net.ssl.SSLEngine;
 
 import org.eclipse.jetty.client.HttpClient;
@@ -49,8 +48,8 @@ import org.eclipse.jetty.client.HttpClient;
 import logbook.bean.AppConfig;
 import logbook.internal.ThreadManager;
 import logbook.internal.capture.ApiCaptureHook;
-import logbook.plugin.PluginServices;
 import logbook.proxy.ContentListenerSpi;
+import logbook.proxy.ContentListeners;
 import logbook.proxy.RequestMetaData;
 import logbook.proxy.ResponseMetaData;
 import lombok.extern.slf4j.Slf4j;
@@ -172,12 +171,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
     private Executor executor;
     private Scheduler scheduler;
     private ByteBufferPool bufferPool;
-    
-    /**
-     * ContentListenerSpiプラグインのリスト（全トンネルで共有）
-     * doStart()で初期化される
-     */
-    private static List<ContentListenerSpi> contentListeners;
     
     private SelectorManager selector;
     private long connectTimeout = 15000;
@@ -347,9 +340,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
 
         // SSL Context Factoryはコンストラクタで設定済み
         // （ProxyServerImplから渡される）
-        
-        // Initialize content listeners
-        initializeContentListeners();
         
         responseBodyDecompressor = ResponseBodyDecompressor.createDefault();
 
@@ -1162,34 +1152,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
     }
     
     /**
-     * ContentListenerSpiプラグインを初期化する。
-     * doStart()から呼ばれる。
-     */
-    private void initializeContentListeners()
-    {
-        try
-        {
-            contentListeners = PluginServices.instances(ContentListenerSpi.class)
-                .collect(Collectors.toList());
-            log.debug("コンテンツリスナーを初期化しました（{}個）", contentListeners.size());
-        }
-        catch (Exception e)
-        {
-            log.error("Failed to initialize content listeners", e);
-            contentListeners = Collections.emptyList();
-        }
-    }
-    
-    /**
-     * ContentListenerSpiプラグインのリストを取得する。
-     * @return ContentListenerSpiのリスト（変更不可）
-     */
-    private static List<ContentListenerSpi> getContentListeners()
-    {
-        return contentListeners != null ? contentListeners : Collections.emptyList();
-    }
-    
-    /**
      * Creates a Connection.Listener for the downstream connection.
      * Override this method to provide a custom listener (e.g., HttpClient).
      * 
@@ -1442,18 +1404,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
                         }
                     }
                     
-                    // リスナーが登録されているかチェック
-                    // リスナーが空なら非同期処理を起動する必要なし（アクセスログは出力する）
-                    List<ContentListenerSpi> listeners = ReverseConnectHandler.getContentListeners();
-                    if (listeners.isEmpty())
-                    {
-                        log.trace("No content listeners registered, skipping processing for {} {}", 
-                            httpRequest.getMethod(), httpRequest.getUri());
-                        recordAccessLog(ProxyAccessLogger.Outcome.COMPLETE, null);
-                        holder.completeTransaction();
-                        return;
-                    }
-                    
                     // Create RequestMetaDataWrapper efficiently from CaptureHolder2.HttpRequest
                     RequestMetaDataWrapper req = new RequestMetaDataWrapper();
                     if (httpRequest.getMethod() != null)
@@ -1541,13 +1491,11 @@ public class ReverseConnectHandler extends Handler.Wrapper
         {
             ApiCaptureHook.captureIfNeeded(baseReq, baseRes);
 
-            // Get content listeners (validated in onSuccess(), guaranteed non-empty here)
-            List<ContentListenerSpi> listeners = ReverseConnectHandler.getContentListeners();
-            
+           
             log.debug("Processing request: {}", baseReq.getRequestURI());
             
             // Process each listener
-            for (ContentListenerSpi listener : listeners)
+            for (ContentListenerSpi listener : ContentListeners.get())
             {
                 // listener.test()の保護（ユーザー実装の例外をキャッチ）
                 // test()の最適化: cloneを省略してbaseReqを直接使用
@@ -2747,10 +2695,10 @@ public class ReverseConnectHandler extends Handler.Wrapper
                     case TimeoutException e -> 
                         log.trace("Connection timeout while writing {} bytes {}: {}", 
                             filled, TunnelConnection.this, e.getMessage());
-                    case ClosedChannelException e -> 
+                    case ClosedChannelException _ -> 
                         log.trace("Connection closed while writing {} bytes {}", 
                             filled, TunnelConnection.this);
-                    case EofException e -> 
+                    case EofException _ -> 
                         log.trace("Connection closed while writing {} bytes {}", filled, TunnelConnection.this);
                     default -> 
                         log.trace("Failed to write {} bytes {}", filled, TunnelConnection.this, x);

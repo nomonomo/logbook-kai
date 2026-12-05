@@ -25,7 +25,7 @@ public final class ApiCaptureWriter {
      *
      * @return キューに載せた場合 {@code true}
      */
-    public static boolean enqueue(ApiCaptureRecord record) {
+    static boolean enqueue(ApiCaptureRecord record) {
         return INSTANCE.enqueue(record);
     }
 
@@ -35,7 +35,7 @@ public final class ApiCaptureWriter {
      * 受付は継続する。アプリ終了時は {@link #shutdown()} を使う。
      * </p>
      */
-    public static void flush() {
+    static void flush() {
         INSTANCE.flush();
     }
 

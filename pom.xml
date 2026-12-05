@@ -84,6 +84,11 @@
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>2.0.20</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <build>
@@ -290,6 +295,14 @@
                 <targetJniPath>lib</targetJniPath>
                 <logbook.platform.name>linux</logbook.platform.name>
             </properties>
+        </profile>
+
+        <!-- JSONL 再生。logbook モジュールの dev と同じ -Pdev で有効になる -->
+        <profile>
+            <id>dev</id>
+            <modules>
+                <module>logbook-replay</module>
+            </modules>
         </profile>
     </profiles>
 </project>
