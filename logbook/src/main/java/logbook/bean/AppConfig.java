@@ -208,9 +208,6 @@ public final class AppConfig implements Serializable, ConfigDefaults {
     /** ゲームデータのローカル外部ディレクトリ */
     private String gameDataDir = "./config/gamedata/";
 
-    /** 通信エラーの抑止 */
-    private boolean connectionClose = true;
-
     /** ポート番号 */
     private int listenPort = 8888;
 
