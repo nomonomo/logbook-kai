@@ -5,7 +5,7 @@
 | パス | 内容 |
 |------|------|
 | [jmx_exporter/jmx-exporter-config.yaml](jmx_exporter/jmx-exporter-config.yaml) | Prometheus JMX Exporter 設定 |
-| [logback/logback.xml](logback/logback.xml) | アクセスログ・コンテンツリスナー・API スキーマ検知用 logback 設定サンプル |
+| [logback/logback.xml](logback/logback.xml) | アクセスログ・平文 HTTP 転送ログ・コンテンツリスナー・API スキーマ検知用 logback 設定サンプル |
 | [api-capture-rules.properties](api-capture-rules.properties) | API キャプチャ対象（`mvn -Pdev` で同梱。配布は空） |
 | [image-listener.properties](image-listener.properties) | ImageListener の img category（`mvn -Pdev` で同梱） |
 | [jsonl-replay.md](jsonl-replay.md) | 編集した平文 JSONL をリスナーへ渡す（`mvn -Pdev` で `logbook-replay.jar`） |
@@ -22,7 +22,7 @@ logbook\bin\java -Dlogback.configurationFile=D:\path\to\logbook-kai\dev\logback\
 
 ログファイルは作業ディレクトリ（通常はアプリのインストールフォルダ）配下の `logs/` に出力されます。
 
-本サンプルは本番 `logback.xml` をベースに、**プロキシアクセスログ**・**コンテンツリスナー処理ログ**・**API スキーマ検知ログ**（テキスト／JSON）の appender を追加した構成です。Jetty や個別パッケージ向けのロガー設定は含みません。プロキシ本体の DEBUG ログが必要な場合は、例えば `<logger name="logbook.internal.proxy" level="DEBUG" />` を追記してください。
+本サンプルは本番 `logback.xml` をベースに、**HTTPS のプロキシアクセスログ**・**平文 HTTP の転送ログ**・**コンテンツリスナー処理ログ**・**API スキーマ検知ログ**（テキスト／JSON）の appender を追加した構成です。転送ログは標準出力へ出します。Jetty 本体のロガー設定は含みません。プロキシ本体の DEBUG ログが必要な場合は、例えば `<logger name="logbook.internal.proxy" level="DEBUG" />` を追記してください。
 
 ### LogstashEncoder（JSON 出力）について
 
@@ -93,9 +93,25 @@ JMX Exporter 1.6.x では OpenMetrics 命名規則により、設定ファイル
 
 ---
 
+## 平文 HTTP の転送ログ
+
+平文 HTTP は通常の転送プロキシです。解析、アクセスログ、API キャプチャの対象ではありません。転送が完了したとき、専用ロガー `logbook.internal.proxy.ForwardLog` へ DEBUG で 1 行出します。クエリ、ヘッダ、本文は含みません。
+
+`dev/logback/logback.xml` では標準出力へ出します。配布用の `logback.xml` にはこのロガーはありません。
+
+```xml
+<logger name="logbook.internal.proxy.ForwardLog" level="DEBUG" additivity="false">
+    <appender-ref ref="STDOUT" />
+</logger>
+```
+
+完了時は `平文HTTP転送: GET 127.0.0.1 200`、ステータスを受け取れなかったときは `平文HTTP転送: GET 127.0.0.1 未完了` です。
+
+---
+
 ## プロキシ アクセスログ
 
-HTTPS トンネル（CONNECT）内の実際の HTTP リクエスト／レスポンスを記録します。実装は `ProxyAccessLogger` が MDC に項目を設定し、専用ロガー `logbook.internal.proxy.AccessLog` へ DEBUG 出力します。
+HTTPS トンネル（CONNECT）内の実際の HTTP リクエスト／レスポンスを記録します。平文 HTTP の転送はここには出ません。実装は `ProxyAccessLogger` が MDC に項目を設定し、専用ロガー `logbook.internal.proxy.AccessLog` へ DEBUG 出力します。
 
 ### 有効化
 

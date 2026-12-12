@@ -417,10 +417,6 @@ public class ConfigController extends WindowController {
     @FXML
     private CheckBox showEquipTypeOnShipPopup;
 
-    /** 通信エラーの抑止 */
-    @FXML
-    private CheckBox connectionClose;
-
     /** ポート番号 */
     @FXML
     private TextField listenPort;
@@ -722,7 +718,6 @@ public class ConfigController extends WindowController {
         this.hideItemImageFromShipTablePane.setSelected(conf.isHideItemImageFromShipTablePane());
         this.visiblePoseImageOnFleetTab.setSelected(conf.isVisiblePoseImageOnFleetTab());
         this.showEquipTypeOnShipPopup.setSelected(conf.isShowEquipTypeOnShipPopup());
-        this.connectionClose.setSelected(conf.isConnectionClose());
         this.listenPort.setText(Integer.toString(conf.getListenPort()));
         if (Boolean.TRUE.equals(conf.getProxySslUseRootCertificate())) {
             this.proxySslUseRootCertificateRadio.setSelected(true);
@@ -883,8 +878,6 @@ public class ConfigController extends WindowController {
         conf.setHideItemImageFromShipTablePane(this.hideItemImageFromShipTablePane.isSelected());
         conf.setVisiblePoseImageOnFleetTab(this.visiblePoseImageOnFleetTab.isSelected());
         conf.setShowEquipTypeOnShipPopup(this.showEquipTypeOnShipPopup.isSelected());
-        
-        conf.setConnectionClose(this.connectionClose.isSelected());
         conf.setListenPort(this.toInt(this.listenPort.getText()));
         conf.setProxySslUseRootCertificate(this.proxySslUseRootCertificateRadio.isSelected() ? Boolean.TRUE : Boolean.FALSE);
         conf.setRootCertificatePath(this.rootCertificatePath.getText());

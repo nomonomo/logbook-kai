@@ -123,6 +123,11 @@
 
     <logger name="logbook" level="INFO" />
 
+    <!-- 平文 HTTP 転送の完了。クエリ、ヘッダ、本文は出さない -->
+    <logger name="logbook.internal.proxy.ForwardLog" level="DEBUG" additivity="false">
+        <appender-ref ref="STDOUT" />
+    </logger>
+
     <!-- アクセスログ専用ロガー。JSON 出力時は appender-ref を AccessLogJson に差し替え -->
     <logger name="logbook.internal.proxy.AccessLog" level="DEBUG" additivity="false">
         <appender-ref ref="AccessLog" />

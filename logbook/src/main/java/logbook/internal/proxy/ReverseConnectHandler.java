@@ -97,24 +97,24 @@ import org.eclipse.jetty.util.ssl.X509;
  * <p>このハンドラーは2つのモードで動作可能：</p>
  * <ul>
  * <li><b>HTTP インターセプトモード</b> (デフォルト): クライアントからのHTTPリクエストとサーバーからのHTTPレスポンスの
- *     両方をパースし、CaptureHolderに保存してContentListenerSpiプラグインで処理する。</li>
+ *     両方をパースし、CaptureHolder2に保存してContentListenerSpiプラグインで処理する。</li>
  * <li><b>透過トンネルモード</b>: パースを行わず、クライアントとサーバー間でバイトストリームを単純に転送する。</li>
  * </ul>
  * 
  * <p><b>アーキテクチャ:</b></p>
  * <ul>
  * <li><b>DownstreamConnection</b>: クライアント→プロキシ間の接続を処理。HttpParser.RequestHandlerを使用して
- *     HTTPリクエストをパースし、リクエストボディをCaptureHolderに保存する。</li>
+ *     HTTPリクエストをパースし、リクエストボディをCaptureHolder2に保存する。</li>
  * <li><b>UpstreamConnection</b>: プロキシ→サーバー間の接続を処理。HttpParser.ResponseHandlerを使用して
- *     HTTPレスポンスをパースし、レスポンスボディをCaptureHolderに保存する。</li>
- * <li><b>HttpClientConnectionListener</b>: 各トンネルのCaptureHolderを管理し、HTTPトランザクション完了時に
+ *     HTTPレスポンスをパースし、レスポンスボディをCaptureHolder2に保存する。</li>
+ * <li><b>HttpClientConnectionListener</b>: 各トンネルのCaptureHolder2を管理し、HTTPトランザクション完了時に
  *     ContentListenerSpiプラグインを呼び出す。</li>
  * </ul>
  * 
  * <h3>Usage Example: Default HTTP Interception</h3>
  * <pre>{@code
  * // By default, both HTTP request and response parsing are enabled
- * // Content is automatically captured in CaptureHolder and processed by plugins
+ * // Content is automatically captured in CaptureHolder2 and processed by plugins
  * ReverseConnectHandler handler = new ReverseConnectHandler();
  * server.setHandler(handler);
  * }</pre>
@@ -128,7 +128,7 @@ import org.eclipse.jetty.util.ssl.X509;
  *             @Override
  *             public void onSuccess() {
  *                 // Handle successful HTTP transaction
- *                 // CaptureHolder now contains both request and response bodies
+ *                 // CaptureHolder2 now contains both request and response bodies
  *                 super.onSuccess();
  *                 
  *                 // Access captured data from CaptureHolder2
@@ -2191,7 +2191,7 @@ public class ReverseConnectHandler extends Handler.Wrapper
         
         /**
          * Enable or disable HTTP request parsing for downstream connection.
-         * <p>When enabled, HTTP requests from the client will be parsed and stored in CaptureHolder.</p>
+         * <p>When enabled, HTTP requests from the client will be parsed and stored in CaptureHolder2.</p>
          * 
          * @param enable true to enable HTTP parsing, false to disable
          */
