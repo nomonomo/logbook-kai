@@ -1,0 +1,22 @@
+/* [1054]改装駆逐艦「時津風改二」、前線展開せよ！ */
+{
+    "type" : "出撃",
+    "resetType" : "単発",
+    "filter" : {
+        "area": ["1-4", "2-5", "5-3", "5-4", "7-4"],
+        "fleet": {
+            "operator": "AND",
+            "conditions": [
+                {"name": ["時津風改二"], "order": 1},
+                {"name": ["天津風改二","雪風改二"], "order": 2}
+            ]
+        }
+    },
+    "conditions" : [
+        {"boss": true, "area": ["1-4"], "rank": ["S"], "count": 1},
+        {"boss": true, "area": ["2-5"], "rank": ["S"], "count": 1},
+        {"boss": true, "area": ["5-3"], "rank": ["S"], "count": 1},
+        {"boss": true, "area": ["5-4"], "rank": ["S"], "count": 1},
+        {"boss": true, "area": ["7-4"], "rank": ["S"], "count": 1}
+    ]
+}

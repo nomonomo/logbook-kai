@@ -1,19 +1,20 @@
-/* [965]【拡張作戦】Xmas巡洋艦級、今冬も大暴れッ！ */
+/* [965]【拡張作戦】Xmas機動部隊、縦横無尽！ */
 {
     "type": "出撃",
     "resetType": "単発",
     "filter": {
-        "area": ["2-2", "5-3", "5-5"],
+        "area": ["2-5", "3-5", "4-5"],
         "fleet": {
-            "name": ["衣笠","鈴谷","熊野","大淀","球磨","鹿島","矢矧改二","酒匂","Sheffield","Atlanta"],
-            "count": 3,
-            "operator": "GE"
+            "operator": "AND",
+            "conditions": [
+                {"name": ["Béarn","Ranger","Langley","翔鶴","瑞鶴","Commandant Teste","Johnston"], "order": 1},
+                {"name": ["Béarn","Ranger","Langley","翔鶴","瑞鶴","Commandant Teste","Johnston"], "count": 2, "operator": "GE"}
+            ]
         }
     },
     "conditions": [
-        {"boss": true, "area": ["2-2"], "rank": ["S"], "count": 2},
-        {"boss": true, "area": ["5-3"], "rank": ["S"], "count": 2},
-        {"boss": true, "area": ["5-5"], "rank": ["S"], "count": 2}
+        {"boss": true, "area": ["2-5"], "rank": ["S"], "count": 2},
+        {"boss": true, "area": ["3-5"], "rank": ["S"], "count": 2},
+        {"boss": true, "area": ["4-5"], "rank": ["S"], "count": 2}
     ]
 }
-

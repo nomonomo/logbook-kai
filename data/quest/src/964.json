@@ -1,21 +1,19 @@
-/* [964]【拡張作戦】Xmas戦艦戦隊、堂々進撃せよ！ */
+/* [964]【拡張作戦】Xmas哨戒隊、警戒を厳に！ */
 {
     "type": "出撃",
     "resetType": "単発",
     "filter": {
-        "area": ["2-3", "2-4", "5-1"],
+        "area": ["1-5", "2-1"],
         "fleet": {
             "operator": "AND",
             "conditions": [
-                {"name": ["Warspite","Valiant","Nevada","Littorio","Italia","Jean Bart"], "order": 1},
-                {"name": ["Warspite","Valiant","Nevada","Littorio","Italia","Jean Bart"], "count": 1, "operator": "GE"}
+                {"name": ["Norge","Eidsvold","Vautour","平戸","福江","佐渡","択捉","朝雲","山雲","野埼","第四号海防艦","第三〇号海防艦","第二十二号海防艦"], "order": 1},
+                {"name": ["Norge","Eidsvold","Vautour","平戸","福江","佐渡","択捉","朝雲","山雲","野埼","第四号海防艦","第三〇号海防艦","第二十二号海防艦"], "count": 1, "operator": "GE"}
             ]
         }
     },
     "conditions": [
-        {"boss": true, "area": ["2-3"], "rank": ["S"], "count": 2},
-        {"boss": true, "area": ["2-4"], "rank": ["S"], "count": 2},
-        {"boss": true, "area": ["5-1"], "rank": ["S"], "count": 2}
+        {"boss": true, "area": ["1-5"], "rank": ["S"], "count": 3},
+        {"boss": true, "area": ["2-1"], "rank": ["S"], "count": 3}
     ]
 }
-
