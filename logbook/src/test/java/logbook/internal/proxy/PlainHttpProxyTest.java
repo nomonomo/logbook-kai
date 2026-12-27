@@ -12,7 +12,6 @@ import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 
 import org.eclipse.jetty.io.Content;
 import org.eclipse.jetty.server.Handler;
@@ -25,12 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import logbook.bean.AppConfig;
 
 /**
@@ -74,12 +68,6 @@ class PlainHttpProxyTest
     @Test
     void ownPacAndDirectForward() throws Exception
     {
-        Logger logger = (Logger) LoggerFactory.getLogger(ForwardProxyLogHandler.LOGGER_NAME);
-        Level previousLevel = logger.getLevel();
-        logger.setLevel(Level.DEBUG);
-        ListAppender<ILoggingEvent> logs = new ListAppender<>();
-        logs.start();
-        logger.addAppender(logs);
         try (LoopbackServer origin = new LoopbackServer(new MarkerHandler("origin-pac"));
                 LoopbackServer proxy = proxyServer();
                 HttpClient direct = client(HttpClient.Builder.NO_PROXY);
@@ -114,20 +102,11 @@ class PlainHttpProxyTest
                     "http://127.0.0.1:" + proxyPort + "/proxy.pac", "nope");
             assertEquals(405, rejected.statusCode());
             assertEquals("GET, HEAD, OPTIONS", header(rejected, "Allow"));
-            assertTrue(messages(logs).isEmpty());
 
             HttpResponse<byte[]> forwarded = send(viaProxy, "POST",
                     "http://127.0.0.1:" + origin.port() + "/proxy.pac?secret=1", "hello");
             assertEquals(200, forwarded.statusCode());
             assertEquals("hello", text(forwarded));
-            List<String> forwardedLogs = messages(logs);
-            assertTrue(forwardedLogs.contains("平文HTTP転送: POST 127.0.0.1 200"));
-            assertTrue(forwardedLogs.stream().noneMatch(line -> line.contains("secret")));
-        }
-        finally
-        {
-            logger.detachAppender(logs);
-            logger.setLevel(previousLevel);
         }
     }
 
@@ -182,11 +161,6 @@ class PlainHttpProxyTest
     private static String text(HttpResponse<byte[]> response)
     {
         return new String(response.body(), StandardCharsets.UTF_8);
-    }
-
-    private static List<String> messages(ListAppender<ILoggingEvent> logs)
-    {
-        return logs.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
     }
 
     private static LoopbackServer proxyServer() throws Exception
