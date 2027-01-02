@@ -13,7 +13,7 @@ package logbook.internal.capture;
  * @param responseBody レスポンスボディ（エンコーディング済み文字列）
  * @param responseEncoding {@code utf8} / {@code base64}
  */
-public record ApiCaptureRecord(
+record ApiCaptureRecord(
         String requestId,
         String method,
         String uriPath,

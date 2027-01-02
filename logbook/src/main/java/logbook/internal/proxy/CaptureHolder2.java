@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * HTTPリクエスト/レスポンスペアをより効率的に管理するCaptureHolderの改良版。
+ * HTTPリクエスト/レスポンスペアを管理する。
  * <p>
  * このクラスは、より優れたメモリ管理と構造でHTTPトランザクションデータを格納します:
  * <ul>

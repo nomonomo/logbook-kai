@@ -30,14 +30,16 @@ module your.module {
   * 関連クラス
     * [logbook.proxy.RequestMetaData](logbook/src/main/java/logbook/proxy/RequestMetaData.java)
     * [logbook.proxy.ResponseMetaData](logbook/src/main/java/logbook/proxy/ResponseMetaData.java)
+  * 呼ばれるのは HTTPS の解析だけです。平文 HTTP は通常の転送で、`ContentListenerSpi` と `APIListenerSpi` は呼ばれません。
 
 APIのキャプチャ
  * [logbook.api.APIListenerSpi](logbook/src/main/java/logbook/api/APIListenerSpi.java)
 
 プロキシサーバー
  * [logbook.proxy.ProxyServerSpi](logbook/src/main/java/logbook/proxy/ProxyServerSpi.java)
-  * プロキシサーバーの実装が複数存在する場合、デフォルト実装以外の実装を1つだけ選択します。実装の選択方法は未定義です。
-  * [デフォルト実装](logbook/src/main/java/logbook/internal/proxy/ProxyServerImpl.java)
+  * プロキシサーバーの実装が複数存在する場合、デフォルト実装よりプラグインの実装を優先し、1つだけ選択します。プラグインが複数あるときの選択順は未定義です。
+  * リポジトリ内の例は [JSONL再生](dev/jsonl-replay.md) です。
+  * [デフォルト実装](logbook/src/main/java/logbook/internal/proxy/ProxyServerImpl.java)では、平文 HTTP は転送だけです。自プロキシ宛ての `/proxy.pac` には応答し、それ以外の宛先は転送します。解析は HTTPS 側だけが行います。
 
 通知
  * [logbook.notify.NotificationListener](logbook/src/main/java/logbook/notify/NotificationListener.java)

@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -68,6 +69,18 @@ public final class APIListener implements ContentListenerSpi {
 
     @Override
     public void accept(RequestMetaData requestMetaData, ResponseMetaData responseMetaData) {
+        this.acceptTasks(requestMetaData, responseMetaData);
+    }
+
+    /**
+     * JSON を読み、ハンドラへ渡した処理の Future を返す。
+     *
+     * @param requestMetaData リクエスト
+     * @param responseMetaData レスポンス
+     * @return 開始したハンドラ。送る前に失敗したときは空
+     */
+    @Override
+    public List<Future<?>> acceptTasks(RequestMetaData requestMetaData, ResponseMetaData responseMetaData) {
         try {
             // レスポンスのJSONを復号します
             InputStream stream = responseMetaData.getResponseBody().get();
@@ -79,7 +92,7 @@ public final class APIListener implements ContentListenerSpi {
             try (JsonReader jsonreader = Json.createReader(stream)) {
                 JsonObject json = jsonreader.readObject();
 
-                this.send(requestMetaData, responseMetaData, json);
+                return this.sendStarted(requestMetaData, responseMetaData, json);
             }
         } catch (Exception e) {
             log.warn(Messages.getString("APIListener.2"), e); //$NON-NLS-1$
@@ -113,21 +126,34 @@ public final class APIListener implements ContentListenerSpi {
             }
             log.warn(sb.toString());
         }
+        return List.of();
     }
 
     void send(RequestMetaData req, ResponseMetaData res, JsonObject json) {
+        this.sendStarted(req, res, json);
+    }
+
+    /**
+     * ハンドラを仮想スレッドへ渡し、その Future を返す。ここでは待たない。
+     *
+     * @param req リクエスト
+     * @param res レスポンス
+     * @param json レスポンスの JSON
+     * @return 開始したハンドラ
+     */
+    List<Future<?>> sendStarted(RequestMetaData req, ResponseMetaData res, JsonObject json) {
         String uri = req.getRequestURI();
         List<Pair<String, APIListenerSpi>> pairs = this.services.getOrDefault(uri, Collections.emptyList());
+        List<Future<?>> started = new ArrayList<>();
 
         for (Pair<String, APIListenerSpi> pair : pairs) {
-            Runnable task = () -> this.createTask(pair, json, req, res);
-            ThreadManager.getExecutorService().submit(task);
+            started.add(ThreadManager.getExecutorService().submit(() -> this.createTask(pair, json, req, res)));
         }
 
         for (Pair<String, APIListenerSpi> pair : this.all) {
-            Runnable task = () -> this.createTask(pair, json, req, res);
-            ThreadManager.getExecutorService().submit(task);
+            started.add(ThreadManager.getExecutorService().submit(() -> this.createTask(pair, json, req, res)));
         }
+        return started;
     }
 
     private void createTask(Pair<String, APIListenerSpi> pair, JsonObject json, RequestMetaData req,

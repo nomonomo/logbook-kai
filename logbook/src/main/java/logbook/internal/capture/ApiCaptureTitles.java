@@ -1,27 +1,32 @@
 package logbook.internal.capture;
 
 import logbook.bean.AppConfig;
-import logbook.internal.DevMode;
-import logbook.internal.Version;
+import logbook.plugin.gui.MainWindowTitles;
 
 /**
- * ウィンドウタイトル等の API キャプチャ状態表示。
+ * メインウィンドウタイトルへの API キャプチャ状態表示。
  */
 public final class ApiCaptureTitles {
 
-    private static final String RECORDING_SUFFIX = " [API記録中]";
+    /** タイトル登録の識別子。 */
+    static final String ID = "api-capture";
+
+    /** 追加表示の順。JSONL 再生より前。 */
+    static final int ORDER = 100;
+
+    private static final String RECORDING = "[API記録中]";
 
     private ApiCaptureTitles() {
     }
 
     /**
-     * 航海日誌のメインウィンドウタイトルを返す。
+     * 記録が有効なときだけ「API記録中」をタイトルへ保持する。再描画はしない。
      */
-    public static String mainWindowTitle() {
-        String base = "航海日誌 " + DevMode.formatVersionDisplay(Version.getCurrent());
+    public static void sync() {
         if (ApiCaptureGate.isCaptureActive(AppConfig.get())) {
-            return base + RECORDING_SUFFIX;
+            MainWindowTitles.store(ID, ORDER, RECORDING);
+        } else {
+            MainWindowTitles.store(ID, ORDER, null);
         }
-        return base;
     }
 }

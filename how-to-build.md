@@ -25,6 +25,7 @@ MANIFEST.MF には次の情報が記録されます。
 2. 次の開発用プロパティが JAR に同梱される（通常ビルドは配布用）
    - [`dev/api-capture-rules.properties`](dev/api-capture-rules.properties)（API キャプチャ対象。配布は空）
    - [`dev/image-listener.properties`](dev/image-listener.properties)（img category 拡張。配布は従来 3 category）
+3. `logbook-replay` モジュールをビルドし、`logbook-replay/target/logbook-replay.jar` を作る。使い方は [JSONL再生](dev/jsonl-replay.md)
 
 ```
 mvn -Pdev package

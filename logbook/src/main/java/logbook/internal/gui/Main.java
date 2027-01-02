@@ -21,6 +21,7 @@ import logbook.bean.AppConfig;
 import logbook.bean.WindowLocation;
 import logbook.internal.capture.ApiCaptureTitles;
 import logbook.plugin.PluginServices;
+import logbook.plugin.gui.MainWindowTitles;
 import logbook.plugin.lifecycle.StartUp;
 import lombok.extern.slf4j.Slf4j;
 
@@ -65,7 +66,8 @@ public class Main extends Application implements SystemSleepListener {
         // 最前面に表示する
         stage.setAlwaysOnTop(AppConfig.get().isOnTop());
 
-        stage.setTitle(ApiCaptureTitles.mainWindowTitle());
+        ApiCaptureTitles.sync();
+        stage.setTitle(MainWindowTitles.text());
 
         stage.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
             if (AppConfig.get().isCheckDoit()) {
@@ -160,7 +162,8 @@ public class Main extends Application implements SystemSleepListener {
         Platform.runLater(() -> {
             Stage stage = getPrimaryStage();
             if (stage != null) {
-                stage.setTitle(ApiCaptureTitles.mainWindowTitle());
+                ApiCaptureTitles.sync();
+                stage.setTitle(MainWindowTitles.text());
             }
         });
     }

@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>logbook-kai</groupId>
     <artifactId>logbook-kai</artifactId>
-    <version>26.11.1</version>
+    <version>27.1.1</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -45,21 +45,14 @@
             <dependency>
                 <groupId>tools.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
-                <version>3.1.8</version>
+                <version>3.1.10</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
             <dependency>
                 <groupId>org.eclipse.jetty</groupId>
                 <artifactId>jetty-bom</artifactId>
-                <version>12.1.15</version>
-                <scope>import</scope>
-                <type>pom</type>
-            </dependency>
-            <dependency>
-                <groupId>org.eclipse.jetty.ee11</groupId>
-                <artifactId>jetty-ee11-bom</artifactId>
-                <version>12.1.15</version>
+                <version>12.1.16</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
@@ -73,7 +66,7 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-bom</artifactId>
-                <version>5.24.0</version>
+                <version>5.25.0</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
@@ -83,6 +76,11 @@
                 <version>6.4.1</version>
                 <scope>import</scope>
                 <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>2.0.20</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -126,7 +124,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -141,7 +139,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
-                    <version>3.7.0</version>
+                    <version>3.8.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -156,7 +154,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.7.0</version>
+                    <version>3.8.0</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -290,6 +288,14 @@
                 <targetJniPath>lib</targetJniPath>
                 <logbook.platform.name>linux</logbook.platform.name>
             </properties>
+        </profile>
+
+        <!-- JSONL 再生。logbook モジュールの dev と同じ -Pdev で有効になる -->
+        <profile>
+            <id>dev</id>
+            <modules>
+                <module>logbook-replay</module>
+            </modules>
         </profile>
     </profiles>
 </project>

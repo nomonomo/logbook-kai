@@ -4,7 +4,6 @@ module logbook {
     requires javafx.media;
     requires javafx.swing;
     requires org.commonmark;
-    requires org.eclipse.jetty.ee11.servlet;
     requires org.eclipse.jetty.http;
     requires org.slf4j;
     requires ch.qos.logback.classic;
@@ -26,7 +25,6 @@ module logbook {
     requires transitive com.fasterxml.jackson.annotation;
     requires transitive tools.jackson.databind;
     requires transitive jakarta.json;
-    requires transitive jakarta.servlet;
     requires transitive java.desktop;
     requires transitive javafx.base;
     requires transitive javafx.controls;
@@ -34,12 +32,17 @@ module logbook {
     requires transitive javafx.graphics;
     requires transitive org.controlsfx.controls;
     requires transitive org.eclipse.jetty.client;
-    requires transitive org.eclipse.jetty.ee11.proxy;
+    requires org.eclipse.jetty.proxy;
     requires transitive org.eclipse.jetty.io;
     requires transitive org.eclipse.jetty.server;
     requires transitive org.eclipse.jetty.util;
 
+    // パッケージの公開（暫定）。exports した public 型だけがプラグインから使える。
+    // 新規の契約は役割ごとの export パッケージに置き、実装の logbook.internal.* は export しない。
+    // public はモジュール内の入口、package-private はパッケージ内の実装。opens は反射用であり公開契約ではない。
+    // 既存の exports は、プラグインが既に使っているため動かさない。
     exports logbook;
+    exports logbook.capture;
     exports logbook.api;
     exports logbook.bean;
     exports logbook.internal;

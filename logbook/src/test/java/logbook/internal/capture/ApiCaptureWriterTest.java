@@ -23,6 +23,7 @@ import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 
+import logbook.capture.ApiCaptureEnvelope;
 import logbook.internal.JsonMappers;
 
 /**
@@ -164,7 +165,7 @@ class ApiCaptureWriterTest {
 
     @Test
     void envelopeOmitsNullRequest() {
-        ApiCaptureEnvelope envelope = ApiCaptureEnvelope.from(
+        ApiCaptureEnvelope envelope = ApiCaptureEnvelopes.from(
                 new ApiCaptureRecord(
                         "id",
                         "POST",
@@ -183,6 +184,11 @@ class ApiCaptureWriterTest {
         assertTrue(json.contains("\"responseEncoding\":\"utf8\""));
         assertTrue(json.contains("\"capturedAt\":\"2026-07-12T00:00:00Z\""));
         assertTrue(json.contains("\"v\":3"));
+        assertEquals(3, ApiCaptureEnvelope.VERSION);
+        assertTrue(ApiCaptureEnvelope.readable(1));
+        assertTrue(ApiCaptureEnvelope.readable(ApiCaptureEnvelope.VERSION));
+        assertFalse(ApiCaptureEnvelope.readable(0));
+        assertFalse(ApiCaptureEnvelope.readable(ApiCaptureEnvelope.VERSION + 1));
     }
 
     @Test

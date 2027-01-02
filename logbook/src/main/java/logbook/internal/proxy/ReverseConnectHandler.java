@@ -41,7 +41,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
 import javax.net.ssl.SSLEngine;
 
 import org.eclipse.jetty.client.HttpClient;
@@ -49,8 +48,8 @@ import org.eclipse.jetty.client.HttpClient;
 import logbook.bean.AppConfig;
 import logbook.internal.ThreadManager;
 import logbook.internal.capture.ApiCaptureHook;
-import logbook.plugin.PluginServices;
 import logbook.proxy.ContentListenerSpi;
+import logbook.proxy.ContentListeners;
 import logbook.proxy.RequestMetaData;
 import logbook.proxy.ResponseMetaData;
 import lombok.extern.slf4j.Slf4j;
@@ -98,24 +97,24 @@ import org.eclipse.jetty.util.ssl.X509;
  * <p>このハンドラーは2つのモードで動作可能：</p>
  * <ul>
  * <li><b>HTTP インターセプトモード</b> (デフォルト): クライアントからのHTTPリクエストとサーバーからのHTTPレスポンスの
- *     両方をパースし、CaptureHolderに保存してContentListenerSpiプラグインで処理する。</li>
+ *     両方をパースし、CaptureHolder2に保存してContentListenerSpiプラグインで処理する。</li>
  * <li><b>透過トンネルモード</b>: パースを行わず、クライアントとサーバー間でバイトストリームを単純に転送する。</li>
  * </ul>
  * 
  * <p><b>アーキテクチャ:</b></p>
  * <ul>
  * <li><b>DownstreamConnection</b>: クライアント→プロキシ間の接続を処理。HttpParser.RequestHandlerを使用して
- *     HTTPリクエストをパースし、リクエストボディをCaptureHolderに保存する。</li>
+ *     HTTPリクエストをパースし、リクエストボディをCaptureHolder2に保存する。</li>
  * <li><b>UpstreamConnection</b>: プロキシ→サーバー間の接続を処理。HttpParser.ResponseHandlerを使用して
- *     HTTPレスポンスをパースし、レスポンスボディをCaptureHolderに保存する。</li>
- * <li><b>HttpClientConnectionListener</b>: 各トンネルのCaptureHolderを管理し、HTTPトランザクション完了時に
+ *     HTTPレスポンスをパースし、レスポンスボディをCaptureHolder2に保存する。</li>
+ * <li><b>HttpClientConnectionListener</b>: 各トンネルのCaptureHolder2を管理し、HTTPトランザクション完了時に
  *     ContentListenerSpiプラグインを呼び出す。</li>
  * </ul>
  * 
  * <h3>Usage Example: Default HTTP Interception</h3>
  * <pre>{@code
  * // By default, both HTTP request and response parsing are enabled
- * // Content is automatically captured in CaptureHolder and processed by plugins
+ * // Content is automatically captured in CaptureHolder2 and processed by plugins
  * ReverseConnectHandler handler = new ReverseConnectHandler();
  * server.setHandler(handler);
  * }</pre>
@@ -129,7 +128,7 @@ import org.eclipse.jetty.util.ssl.X509;
  *             @Override
  *             public void onSuccess() {
  *                 // Handle successful HTTP transaction
- *                 // CaptureHolder now contains both request and response bodies
+ *                 // CaptureHolder2 now contains both request and response bodies
  *                 super.onSuccess();
  *                 
  *                 // Access captured data from CaptureHolder2
@@ -172,12 +171,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
     private Executor executor;
     private Scheduler scheduler;
     private ByteBufferPool bufferPool;
-    
-    /**
-     * ContentListenerSpiプラグインのリスト（全トンネルで共有）
-     * doStart()で初期化される
-     */
-    private static List<ContentListenerSpi> contentListeners;
     
     private SelectorManager selector;
     private long connectTimeout = 15000;
@@ -347,9 +340,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
 
         // SSL Context Factoryはコンストラクタで設定済み
         // （ProxyServerImplから渡される）
-        
-        // Initialize content listeners
-        initializeContentListeners();
         
         responseBodyDecompressor = ResponseBodyDecompressor.createDefault();
 
@@ -1162,34 +1152,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
     }
     
     /**
-     * ContentListenerSpiプラグインを初期化する。
-     * doStart()から呼ばれる。
-     */
-    private void initializeContentListeners()
-    {
-        try
-        {
-            contentListeners = PluginServices.instances(ContentListenerSpi.class)
-                .collect(Collectors.toList());
-            log.debug("コンテンツリスナーを初期化しました（{}個）", contentListeners.size());
-        }
-        catch (Exception e)
-        {
-            log.error("Failed to initialize content listeners", e);
-            contentListeners = Collections.emptyList();
-        }
-    }
-    
-    /**
-     * ContentListenerSpiプラグインのリストを取得する。
-     * @return ContentListenerSpiのリスト（変更不可）
-     */
-    private static List<ContentListenerSpi> getContentListeners()
-    {
-        return contentListeners != null ? contentListeners : Collections.emptyList();
-    }
-    
-    /**
      * Creates a Connection.Listener for the downstream connection.
      * Override this method to provide a custom listener (e.g., HttpClient).
      * 
@@ -1442,18 +1404,6 @@ public class ReverseConnectHandler extends Handler.Wrapper
                         }
                     }
                     
-                    // リスナーが登録されているかチェック
-                    // リスナーが空なら非同期処理を起動する必要なし（アクセスログは出力する）
-                    List<ContentListenerSpi> listeners = ReverseConnectHandler.getContentListeners();
-                    if (listeners.isEmpty())
-                    {
-                        log.trace("No content listeners registered, skipping processing for {} {}", 
-                            httpRequest.getMethod(), httpRequest.getUri());
-                        recordAccessLog(ProxyAccessLogger.Outcome.COMPLETE, null);
-                        holder.completeTransaction();
-                        return;
-                    }
-                    
                     // Create RequestMetaDataWrapper efficiently from CaptureHolder2.HttpRequest
                     RequestMetaDataWrapper req = new RequestMetaDataWrapper();
                     if (httpRequest.getMethod() != null)
@@ -1541,13 +1491,11 @@ public class ReverseConnectHandler extends Handler.Wrapper
         {
             ApiCaptureHook.captureIfNeeded(baseReq, baseRes);
 
-            // Get content listeners (validated in onSuccess(), guaranteed non-empty here)
-            List<ContentListenerSpi> listeners = ReverseConnectHandler.getContentListeners();
-            
+           
             log.debug("Processing request: {}", baseReq.getRequestURI());
             
             // Process each listener
-            for (ContentListenerSpi listener : listeners)
+            for (ContentListenerSpi listener : ContentListeners.get())
             {
                 // listener.test()の保護（ユーザー実装の例外をキャッチ）
                 // test()の最適化: cloneを省略してbaseReqを直接使用
@@ -2243,7 +2191,7 @@ public class ReverseConnectHandler extends Handler.Wrapper
         
         /**
          * Enable or disable HTTP request parsing for downstream connection.
-         * <p>When enabled, HTTP requests from the client will be parsed and stored in CaptureHolder.</p>
+         * <p>When enabled, HTTP requests from the client will be parsed and stored in CaptureHolder2.</p>
          * 
          * @param enable true to enable HTTP parsing, false to disable
          */
@@ -2747,10 +2695,10 @@ public class ReverseConnectHandler extends Handler.Wrapper
                     case TimeoutException e -> 
                         log.trace("Connection timeout while writing {} bytes {}: {}", 
                             filled, TunnelConnection.this, e.getMessage());
-                    case ClosedChannelException e -> 
+                    case ClosedChannelException _ -> 
                         log.trace("Connection closed while writing {} bytes {}", 
                             filled, TunnelConnection.this);
-                    case EofException e -> 
+                    case EofException _ -> 
                         log.trace("Connection closed while writing {} bytes {}", filled, TunnelConnection.this);
                     default -> 
                         log.trace("Failed to write {} bytes {}", filled, TunnelConnection.this, x);

@@ -4,7 +4,7 @@ package logbook.internal.capture;
  * API キャプチャ対象 URI の判定ルール。
  */
 @FunctionalInterface
-public interface ApiCaptureTargetRule {
+interface ApiCaptureTargetRule {
 
     /**
      * 指定 URI がキャプチャ対象か。

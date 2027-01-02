@@ -1,37 +1,32 @@
 package logbook.internal.capture;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.time.Instant;
 
+import logbook.capture.ApiCaptureEncoding;
+import logbook.capture.ApiCaptureEnvelope;
+
 /**
- * API キャプチャ JSONL 1 行分のエンベロープ。
+ * キュー上のレコードを JSONL 1 行へ詰める。
  * <p>
- * キュー用の {@link ApiCaptureRecord} とは分離し、永続形式のみを表す。
- * {@code capturedAt} は {@link Instant} のまま渡し、Jackson 3 のデフォルト
- * （ISO-8601 文字列）で書き出す。数値タイムスタンプ化しないことは
- * {@code JsonMappersTest#mapperWritesInstantAsIso8601String} で固定する。
+ * 空文字へ揃える処理は書き込み方針であり、公開する形式には含めない。
  * </p>
  */
-@JsonInclude(JsonInclude.Include.NON_NULL)
-public record ApiCaptureEnvelope(
-        int v,
-        String requestId,
-        Instant capturedAt,
-        String method,
-        String uriPath,
-        String uri,
-        String contentType,
-        String requestEncoding,
-        @JsonProperty("request") String request,
-        String responseEncoding,
-        @JsonProperty("response") String response) {
+final class ApiCaptureEnvelopes {
 
+    private ApiCaptureEnvelopes() {
+    }
+
+    /**
+     * レコードを現行版のエンベロープにする。
+     *
+     * @param record キュー上の 1 件
+     * @param capturedAt 記録時刻
+     * @return 書き出す 1 行
+     */
     static ApiCaptureEnvelope from(ApiCaptureRecord record, Instant capturedAt) {
         String requestBody = record.requestBody();
         return new ApiCaptureEnvelope(
-                3,
+                ApiCaptureEnvelope.VERSION,
                 nullToEmpty(record.requestId()),
                 capturedAt,
                 nullToEmpty(record.method()),
@@ -57,7 +52,7 @@ public record ApiCaptureEnvelope(
 
     private static String defaultEncoding(String encoding) {
         if (encoding == null || encoding.isBlank()) {
-            return ApiCaptureBodies.ENCODING_UTF8;
+            return ApiCaptureEncoding.UTF8;
         }
         return encoding;
     }

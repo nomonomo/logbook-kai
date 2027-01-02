@@ -1,4 +1,4 @@
-/* [802]賀正！令和八年、精鋭巡洋艦戦隊、出撃始めッ！ */
+/* [802]迎春！令和九年、精鋭巡洋艦戦隊、出撃始めッ！ */
 {
     "type": "出撃",
     "resetType": "単発",
@@ -9,7 +9,7 @@
             "conditions": [
                 {"stype": ["巡洋艦"], "order": 1},
                 {"stype": ["巡洋艦"], "count": 2, "operator": "GE"},
-                {"stype": ["駆逐艦"], "count": 1, "operator": "GE"}
+                {"stype": ["駆逐艦"], "count": 2, "operator": "GE"}
             ]
         }
     },
@@ -20,4 +20,3 @@
         {"boss": true, "area": ["2-3"], "rank": ["S"], "count": 1}
     ]
 }
-

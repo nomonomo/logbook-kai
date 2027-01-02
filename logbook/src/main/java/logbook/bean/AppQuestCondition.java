@@ -110,6 +110,9 @@ public class AppQuestCondition implements Predicate<QuestCollect> {
         /** Lv 比較演算子（省略時 GE）。operator とは独立 */
         private String lvOperator;
 
+        /** 艦隊速度（低速 / 高速 / 高速+ / 最速）。stype 等とは混ぜない */
+        private String speed;
+
         /** 艦種もしくは艦名のリストに含まれないものに一致 */
         private boolean difference;
 
@@ -122,13 +125,23 @@ public class AppQuestCondition implements Predicate<QuestCollect> {
         /** 条件 */
         private List<FleetCondition> conditions;
 
-        /** 演算子(AND,OR,NAND,NOR / 隻数比較: EQ,GE,GT,LE,LT,NE)。Lv 比較には使わない */
+        /** 演算子(AND,OR,NAND,NOR / 隻数比較: EQ,GE,GT,LE,LT,NE / 速度比較)。Lv 比較には使わない */
         private String operator;
+
+        /** 速度ラベル → api_soku。高速＋ は 高速+ と同じ */
+        private static final Map<String, Integer> SPEED_VALUES = Map.of(
+                "低速", 5,
+                "高速", 10,
+                "高速+", 15,
+                "高速＋", 15,
+                "最速", 20);
 
         @Override
         public boolean test(List<Ship> ships) {
             if (this.isLogicalOperator()) {
                 return this.testOperator(ships);
+            } else if (this.speed != null) {
+                return this.testSpeed(ships);
             } else {
                 return this.testShip(ships);
             }
@@ -138,6 +151,8 @@ public class AppQuestCondition implements Predicate<QuestCollect> {
         public String toString() {
             if (this.isLogicalOperator()) {
                 return this.toStringOperator();
+            } else if (this.speed != null) {
+                return this.toStringSpeed();
             } else {
                 return this.toStringShip();
             }
@@ -250,6 +265,54 @@ public class AppQuestCondition implements Predicate<QuestCollect> {
         }
 
         /**
+         * 速度比較に使う演算子を返す。省略時は GE（以上）。
+         */
+        private String resolveSpeedOperator() {
+            return this.operator != null ? this.operator : "GE";
+        }
+
+        /**
+         * 艦隊速度が条件を満たすか。艦リストは消費しない。
+         *
+         * @param ships 出撃艦隊
+         * @return 条件に一致する場合true
+         */
+        private boolean testSpeed(List<Ship> ships) {
+            Integer required = SPEED_VALUES.get(this.speed);
+            if (required == null) {
+                return false;
+            }
+            Integer fleetSpeed = minSoku(ships);
+            if (fleetSpeed == null) {
+                return false;
+            }
+            return Operator.valueOf(this.resolveSpeedOperator()).compare(fleetSpeed, required);
+        }
+
+        /**
+         * 出撃艦隊の最低速力。soku が null なら判定不能として null。
+         */
+        private static Integer minSoku(List<Ship> ships) {
+            if (ships == null || ships.isEmpty()) {
+                return null;
+            }
+            Integer min = null;
+            for (Ship ship : ships) {
+                if (ship == null) {
+                    continue;
+                }
+                Integer soku = ship.getSoku();
+                if (soku == null) {
+                    return null;
+                }
+                if (min == null || soku < min) {
+                    min = soku;
+                }
+            }
+            return min;
+        }
+
+        /**
          * 条件(論理演算)
          *
          * @param ships 艦隊
@@ -270,6 +333,23 @@ public class AppQuestCondition implements Predicate<QuestCollect> {
                 predicate = predicate.negate();
             }
             return predicate.test(new ArrayList<>(ships));
+        }
+
+        private String toStringSpeed() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("艦隊速度が");
+            sb.append(this.speed.replace('＋', '+'));
+            Operator ope = Operator.valueOf(this.resolveSpeedOperator());
+            if (ope == Operator.EQ) {
+                sb.append("に");
+            } else if (ope == Operator.NE) {
+                sb.append("に");
+            }
+            sb.append(ope.toString());
+            if (this.description != null) {
+                sb.append("(" + this.description + ")");
+            }
+            return sb.toString();
         }
 
         private String toStringShip() {

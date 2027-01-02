@@ -15,8 +15,6 @@ import javax.net.ssl.SSLHandshakeException;
 import logbook.internal.DevMode;
 import logbook.internal.Version;
 
-import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
-import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.Server;
@@ -129,22 +127,16 @@ public final class ProxyServerImpl implements ProxyServerSpi {
             ConnectHandler proxy2 = new ConnectHandler();
             proxy.setHandler(proxy2);
             
-            // httpはこっちのハンドラでプロキシ
-            ServletContextHandler context = new ServletContextHandler("/", ServletContextHandler.SESSIONS);
-
-            //ReverseConnectHandler
-            //└ServletConextHandler
-            //  └ServletHolder
-            //    └ReverseProxyServlet.class
-
-            proxy2.setHandler(context);
-           
-            // proxy.pacファイルを返すservletを登録（/*より前に登録する必要がある）
-            context.addServlet(ProxyPacServlet.class, "/proxy.pac");
-            
-            ServletHolder holder = context.addServlet(ReverseProxyServlet.class, "/*");
-            holder.setInitParameter("maxThreads", "256");
-            holder.setInitParameter("timeout", "600000");
+            // 平文 HTTP は転送のみ。解析は ReverseConnectHandler だけが行う。
+            // ReverseConnectHandler
+            //   └ConnectHandler
+            //       └ProxyPacHandler
+            //           └ForwardProxyLogHandler
+            //               └ForwardProxyHandler
+            ForwardProxyHandler forward = new ForwardProxyHandler();
+            ForwardProxyLogHandler forwardLog = new ForwardProxyLogHandler(forward);
+            ProxyPacHandler pac = new ProxyPacHandler(forwardLog);
+            proxy2.setHandler(pac);
 
             try {
                 try {
