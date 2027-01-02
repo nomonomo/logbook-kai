@@ -1,5 +1,5 @@
 {
-  "version" : 7,
+  "version" : 8,
   "files" : {
     "map/mapping.json" : {
       "sha256" : "0122c4663824b6043a6841249f1d9df6a0ee2dbc4846042ad921a40cb28c3cd9"
@@ -8,7 +8,7 @@
       "sha256" : "c83010c804c905e0babb577ad592e2b4692943084a1ed3fab60aa9b4bc77ee42"
     },
     "quest/quests.json" : {
-      "sha256" : "cb0a67630319f2a87db012192b811b9f28d0c0004c0a0c07347ddd04b7c88aee"
+      "sha256" : "bdc1f98b05227f13d6ec3e99fd5f903469d4af6f180ef7964b5a387346e6604a"
     }
   },
   "formatVersion" : 1
