@@ -1,0 +1,17 @@
+/* [speed_test]速度条件テスト用 */
+{
+    "resetType": "デイリー",
+    "filter": {
+        "area": ["3-1"],
+        "fleet": {
+            "operator": "AND",
+            "conditions": [
+                {"stype": ["軽空母"], "order": 1},
+                {"speed": "高速", "operator": "GE"}
+            ]
+        }
+    },
+    "conditions": [
+        {"boss": true, "area": ["3-1"], "rank": ["S"], "count": 1}
+    ]
+}

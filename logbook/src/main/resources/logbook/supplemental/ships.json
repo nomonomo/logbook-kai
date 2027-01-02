@@ -3762,6 +3762,12 @@
     "min_kaihi" : 48,
     "min_sakuteki" : 14
   }, {
+    "id" : 650,
+    "name" : "宗谷",
+    "min_taisen" : 0,
+    "min_kaihi" : 27,
+    "min_sakuteki" : 16
+  }, {
     "id" : 651,
     "name" : "丹陽",
     "min_taisen" : 26,
@@ -4301,6 +4307,18 @@
     "min_taisen" : 10,
     "min_kaihi" : 35,
     "min_sakuteki" : 25
+  }, {
+    "id" : 753,
+    "name" : "青葉改偵",
+    "min_taisen" : 0,
+    "min_kaihi" : 41,
+    "min_sakuteki" : 30
+  }, {
+    "id" : 754,
+    "name" : "伊58改哨",
+    "min_taisen" : 0,
+    "min_kaihi" : 17,
+    "min_sakuteki" : 17
   }, {
     "id" : 877,
     "name": "Conte di Cavour",
@@ -4854,6 +4872,12 @@
     "min_kaihi" : 47,
     "min_sakuteki" : 5
   }, {
+    "id" : 980,
+    "name" : "時津風改二",
+    "min_taisen" : 27,
+    "min_kaihi" : 48,
+    "min_sakuteki" : 9
+  }, {
     "id" : 981,
     "name": "藤波改二",
     "min_taisen" : 29,
@@ -5081,6 +5105,12 @@
     "min_taisen" : 46,
     "min_kaihi" : 53,
     "min_sakuteki" : 15
+  }, {
+    "id" : 1036,
+    "name" : "Independence Flight II",
+    "min_taisen" : 32,
+    "min_kaihi" : 33,
+    "min_sakuteki" : 51
   }, {
     "id" : 1040,
     "name" : "吹雪改三護(六式)",
